@@ -14,7 +14,7 @@ def home():
 
 
     return render_template(
-        "index.html",
+        "index (2).html",
         question=game.current_question.text,
         answer=game.current_question.answer,
         selected_cats=game.cat
@@ -33,11 +33,11 @@ def answer():
 
     game.next_question()
     question = game.current_question.text
-    
+      
     
 
     return render_template(
-        "index.html",
+        "index (2).html",
         question=question,
         result=result,
         score = game.score,

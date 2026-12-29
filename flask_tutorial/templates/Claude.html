@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Quiz Bowl</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f4f6f8;
+            color: #222;
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+        }
+
+        .question-box {
+            background: #fff;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+            margin-bottom: 10px;
+            font-size: 1.1em;
+            line-height: 1.5;
+        }
+
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            background: #fff;
+            border-radius: 8px;
+            padding: 4px 12px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+            margin-bottom: 10px;
+            font-size: 0.85em;
+        }
+
+        .result {
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .score {
+            color: #2c3e50;
+            margin: 0;
+            white-space: nowrap;
+        }
+
+        form {
+            background: #fff;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+        }
+
+        .answer-form {
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 1em;
+        }
+
+        button {
+            background: #3498db;
+            color: #fff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 6px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        button:hover {
+            background: #2980b9;
+        }
+
+        .next-form button {
+            background: #7f8c8d;
+            width: 100%;
+        }
+
+        .next-form button:hover {
+            background: #636e72;
+        }
+
+        .settings-form label {
+            font-weight: 600;
+            color: #34495e;
+        }
+
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin: 12px 0 18px;
+        }
+
+        .checkbox-group label {
+            font-weight: normal;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        select {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            font-size: 0.95em;
+        }
+
+        .settings-form button {
+            width: 100%;
+            background: #27ae60;
+        }
+
+        .settings-form button:hover {
+            background: #219150;
+        }
+
+        .current-settings {
+            text-align: center;
+            color: #555;
+            font-size: 0.9em;
+            margin-top: -10px;
+            margin-bottom: 20px;
+        }
+
+        #history details {
+            background: #fff;
+            border-radius: 10px;
+            padding: 12px 20px;
+            margin-bottom: 8px;
+        }
+
+        #history summary {
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Quiz Bowl</h1>
+
+    <div class="question-box" id="question">Loading...</div>
+
+    <div class="status-row">
+        <p class="result" id="result"></p>
+        <p class="score">Score: <span id="score">0</span></p>
+    </div>
+
+    <form class="next-form" id="buzz-form">
+        <button type="submit">Buzz (Space)</button>
+    </form>
+
+    <form class="answer-form" id="answer-form">
+        <input type="text" id="user-answer" placeholder="Type your answer..." autocomplete="off">
+        <button type="submit">Submit</button>
+    </form>
+
+    <form class="next-form" id="next-form">
+        <button type="submit">Next Question</button>
+    </form>
+
+    <div id="history"></div>
+
+    <p class="current-settings" id="current-settings"></p>
+
+    <form class="settings-form" id="settings-form">
+        <label>Categories:</label>
+        <div class="checkbox-group">
+            <label><input type="checkbox" name="cat" value="Science" checked> Science</label>
+            <label><input type="checkbox" name="cat" value="History"> History</label>
+            <label><input type="checkbox" name="cat" value="Literature"> Literature</label>
+        </div>
+
+        <select name="diff">
+            <option value="1">Middle School</option>
+            <option value="3">High School</option>
+            <option value="5">College</option>
+        </select>
+
+        <select name="strict">
+            <option value="0.7">Noob</option>
+            <option value="0.85" selected>Pro</option>
+            <option value="0.9">Hacker</option>
+        </select>
+
+        <button type="submit">Save</button>
+    </form>
+
+<script>
+const $ = id => document.getElementById(id);
+const settingsForm = $("settings-form");
+let settings, current, upcoming, score = 0, answered = false, loadId = 0;
+
+function readSettings() {
+    const data = new FormData(settingsForm);
+    settings = {cat: data.getAll("cat"), diff: data.get("diff"), strict: Number(data.get("strict"))};
+    $("current-settings").textContent = "Categories: " + (settings.cat.join(", ") || "All");
+}
+
+async function fetchQuestion() {
+    const params = new URLSearchParams({diff: settings.diff});
+    settings.cat.forEach(c => params.append("cat", c));
+    const response = await fetch("/api/question?" + params);
+    if (!response.ok) throw new Error("Request failed");
+    return response.json();
+}
+
+// Start downloading a question before it's needed
+function prefetch() {
+    const request = fetchQuestion();
+    request.catch(() => {});   // the error is handled when it's awaited
+    return request;
+}
+
+let words = [], shown = 0, buzzedAt = null, timer;
+
+function readQuestion() {
+    words = plainText(current.text).split(/\s+/);
+    shown = 0;
+    buzzedAt = null;
+    $("question").textContent = "";
+    $("user-answer").disabled = true;
+    timer = setInterval(() => {
+        $("question").textContent = words.slice(0, ++shown).join(" ");
+        if (shown >= words.length) clearInterval(timer);
+    }, 180);   // milliseconds per word; lower is faster
+}
+
+function buzz() {
+    if (!current || answered || buzzedAt !== null) return;
+    clearInterval(timer);
+    buzzedAt = shown;
+    $("user-answer").disabled = false;
+    $("user-answer").focus();
+}
+
+function addToHistory(outcome) {
+    const item = document.createElement("details");
+    const title = document.createElement("summary");
+    const body = document.createElement("p");
+    title.textContent = plainText(current.answer) + " (" + outcome + ")";
+    if (buzzedAt === null) {
+        body.textContent = words.join(" ");
+    } else {
+        const mark = document.createElement("mark");
+        mark.textContent = " 🔔 BUZZ ";
+        body.append(words.slice(0, buzzedAt).join(" "), mark, words.slice(buzzedAt).join(" "));
+    }
+    item.append(title, body);
+    $("history").prepend(item);   // newest first
+}
+
+function plainText(html) {
+    return new DOMParser().parseFromString(html, "text/html").body.textContent;
+}
+
+async function nextQuestion() {
+    const id = ++loadId;
+    clearInterval(timer);
+    if (current && !answered) addToHistory("skipped");
+    const request = upcoming || prefetch();
+    upcoming = null;
+    if (current) {
+        $("result").textContent = "Last answer: " + plainText(current.answer)
+            + (answered ? "" : " (skipped)");
+}
+    current = null;
+    $("question").textContent = "Loading...";
+    $("user-answer").value = "";
+    try {
+        const question = await request;
+        if (id !== loadId) return;   // a newer load replaced this one
+        current = question;
+        answered = false;
+        readQuestion();
+        upcoming = prefetch();
+    } catch {
+        if (id === loadId) $("question").textContent = "Couldn't load. Press Next Question.";
+    }
+}
+
+function jaroWinkler(a, b) {
+    if (!a.length || !b.length) return 0;
+    const range = Math.max(Math.floor(Math.max(a.length, b.length) / 2) - 1, 0);
+    const aHit = [], bHit = [];
+    let matches = 0;
+    for (let i = 0; i < a.length; i++) {
+        for (let j = Math.max(0, i - range); j < Math.min(b.length, i + range + 1); j++) {
+            if (!bHit[j] && a[i] === b[j]) {
+                aHit[i] = bHit[j] = true;
+                matches++;
+                break;
+            }
+        }
+    }
+    if (!matches) return 0;
+    let k = 0, swaps = 0;
+    for (let i = 0; i < a.length; i++) {
+        if (!aHit[i]) continue;
+        while (!bHit[k]) k++;
+        if (a[i] !== b[k]) swaps++;
+        k++;
+    }
+    const jaro = (matches / a.length + matches / b.length + (matches - Math.floor(swaps / 2)) / matches) / 3;
+    if (jaro <= 0.7) return jaro;
+    let prefix = 0;
+    while (prefix < 4 && prefix < a.length && a[prefix] === b[prefix]) prefix++;
+    return jaro + prefix * 0.1 * (1 - jaro);
+}
+
+function isCorrect(userAnswer, answerLine) {
+    const user = userAnswer.trim().toLowerCase();
+    let answers = [...answerLine.matchAll(/<u>(.*?)<\/u>/g)].map(m => m[1]);
+    if (!answers.length) answers = [answerLine];
+    return answers.some(a => jaroWinkler(plainText(a).toLowerCase().trim(), user) >= settings.strict);
+}
+
+$("answer-form").addEventListener("submit", e => {
+    e.preventDefault();
+    if (!current) return;
+    if (answered) return nextQuestion();   // Enter again moves on
+    if (buzzedAt === null) return;
+    answered = true;
+    $("question").textContent = words.join(" ");
+    const correct = isCorrect($("user-answer").value, current.answer);
+    score += correct ? 10 : -5;
+    $("score").textContent = score;
+    addToHistory(correct ? "correct" : "incorrect");
+    $("result").textContent = (correct ? "Correct! " : "Incorrect. ") + "Answer: " + plainText(current.answer);
+});
+
+$("buzz-form").addEventListener("submit", e => {
+    e.preventDefault();
+    buzz();
+});
+
+document.addEventListener("keydown", e => {
+    if (e.code !== "Space" || ["INPUT", "SELECT"].includes(e.target.tagName)) return;
+    e.preventDefault();
+    buzz();
+});
+
+$("next-form").addEventListener("submit", e => {
+    e.preventDefault();
+    nextQuestion();
+});
+
+settingsForm.addEventListener("submit", e => {
+    e.preventDefault();
+    readSettings();
+    upcoming = null;   // the prefetched question used the old settings
+    nextQuestion();
+});
+
+readSettings();
+nextQuestion();
+</script>
+
+</body>
+
+</html>

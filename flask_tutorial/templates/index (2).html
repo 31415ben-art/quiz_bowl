@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz Bowl Practice</title>
+<style>
+:root{color-scheme:light;--bg:#eef1f6;--card:#fff;--ink:#17213a;--mute:#5a647c;--line:#c9d0de;--red:#c8283c;--ok:#157347}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111a2e;--card:#1a2540;--ink:#e8ecf5;--mute:#a3adc6;--line:#34436a;--red:#e4495c;--ok:#5ccf8f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:680px;margin:auto;padding:24px 16px}
+header{display:flex;justify-content:space-between;align-items:baseline}
+h1{font-size:1.3rem;margin:0}
+#score{font-size:2.6rem;font-weight:800;font-variant-numeric:tabular-nums}
+.muted{color:var(--mute);font-size:.9rem}
+#question{background:var(--card);border-top:5px solid var(--red);padding:20px;min-height:220px;font:1.15rem/1.7 Georgia,serif}
+button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px 14px}
+button{cursor:pointer}
+#buzz{display:block;width:112px;height:112px;margin:16px auto;border-radius:50%;background:var(--red);color:#fff;border:6px solid var(--line);font-weight:800;font-size:1.2rem}
+#answerForm{display:flex;gap:8px;margin:16px 0}
+#answer{flex:1;min-width:0}
+#actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+fieldset{border:1px solid var(--line);border-radius:6px;margin:20px 0;display:flex;flex-wrap:wrap;gap:12px}
+[hidden]{display:none!important}
+.ok{color:var(--ok)}.no{color:var(--red)}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Quiz Bowl Practice</h1><div id="score">0</div></header>
+<p class="muted" id="stats">No questions answered yet</p>
+<p class="muted" id="meta"></p>
+<div id="question">Choose your settings, then start.</div>
+<button id="buzz" hidden>Buzz</button>
+<form id="answerForm" hidden>
+  <input id="answer" autocomplete="off" aria-label="Your answer" placeholder="Your answer">
+  <button>Submit</button>
+</form>
+<p id="result" role="status"></p>
+<p id="answerLine"></p>
+<div id="actions">
+  <button id="next">Start</button>
+  <button id="override" hidden>I was right</button>
+</div>
+<p class="muted">Space buzzes. N goes to the next question.</p>
+<fieldset id="cats"><legend>Categories</legend></fieldset>
+<fieldset><legend>Settings</legend>
+  <label>Level <select id="diff"><option value="1">Middle school</option><option value="3" selected>High school</option><option value="7">College</option></select></label>
+  <label>Answer checking <select id="strict"><option value="0.7">Lenient</option><option value="0.85" selected>Normal</option><option value="0.93">Strict</option></select></label>
+  <label>Reading speed <select id="speed"><option value="320">Slow</option><option value="200" selected>Normal</option><option value="120">Fast</option></select></label>
+</fieldset>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const CATEGORIES = ["Science","History","Literature","Fine Arts","Geography","Mythology"];
+CATEGORIES.forEach(c => $("cats").insertAdjacentHTML("beforeend",
+  `<label><input type="checkbox" value="${c}" ${c === "Science" ? "checked" : ""}> ${c}</label>`));
+
+// Used only when QBReader can't be reached
+const SAMPLES = [
+  {question:"This law states that the current through a conductor is proportional to the voltage across it. Name this law relating V, I, and R.", answer:"<u>Ohm</u>'s law"},
+  {question:"This organelle carries out the citric acid cycle and produces most of a cell's ATP. Name this powerhouse of the cell.", answer:"<u>mitochondri</u>on [accept <u>mitochondria</u>]"},
+  {question:"This author wrote about the Trask and Hamilton families in the Salinas Valley. Name this author of East of Eden.", answer:"John <u>Steinbeck</u>"}
+];
+
+const state = {phase:"idle", score:0, history:[], q:null, words:[], shown:0, timer:null, interrupted:false};
+
+/* ---- Data: the only two functions the Flask back end needs to replace ---- */
+async function fetchTossup(categories, difficulty){
+  const params = new URLSearchParams({number:1, difficulties:difficulty});
+  if (categories.length) params.set("categories", categories.join(","));
+  try {
+    const res = await fetch("https://www.qbreader.org/api/random-tossup?" + params, {signal:AbortSignal.timeout(8000)});
+    if (!res.ok) throw new Error(res.status);
+    const t = (await res.json()).tossups[0];
+    return {question:t.question_sanitized || t.question, answer:t.answer, category:t.category};
+  } catch (e) {
+    return {...SAMPLES[Math.floor(Math.random()*SAMPLES.length)], category:"Offline sample (QBReader unreachable)"};
+  }
+}
+function recordResult(entry){ state.history.push(entry); }
+
+/* ---- Answer checking ---- */
+function jaroWinkler(a, b){
+  if (a === b) return 1;
+  if (!a || !b) return 0;
+  const range = Math.max(0, Math.floor(Math.max(a.length,b.length)/2) - 1);
+  const am = [], bm = [];
+  for (let i=0; i<a.length; i++)
+    for (let j=Math.max(0,i-range); j<Math.min(b.length,i+range+1); j++)
+      if (!bm[j] && a[i] === b[j]) { am[i] = bm[j] = true; break; }
+  const x = [...a].filter((_,i)=>am[i]), y = [...b].filter((_,i)=>bm[i]), m = x.length;
+  if (!m) return 0;
+  const t = x.filter((c,i)=>c !== y[i]).length / 2;
+  const jaro = (m/a.length + m/b.length + (m-t)/m) / 3;
+  let p = 0;
+  while (p < 4 && a[p] && a[p] === b[p]) p++;
+  return jaro > 0.7 ? jaro + p*0.1*(1-jaro) : jaro;
+}
+const clean = s => s.replace(/<[^>]*>/g,"").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+  .toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\b(the|a|an)\b/g," ").replace(/\s+/g," ").trim();
+
+function checkAnswer(given, answerline, threshold){
+  const guess = clean(given);
+  if (!guess) return false;
+  const allowed = answerline.split(/do not accept|do not prompt|reject/i)[0];
+  const underlined = [...allowed.matchAll(/<u>(.*?)<\/u>/gi)].map(m=>m[1]);
+  const targets = underlined.length ? underlined : [allowed.split(/[\[(]/)[0]];
+  targets.push(allowed.split(/[\[(]/)[0]); // full main answer
+  return targets.map(clean).filter(Boolean).some(t =>
+    /^[\d ]+$/.test(t) ? t === guess : jaroWinkler(t, guess) >= threshold);
+}
+
+/* ---- Game flow: idle > loading > reading > buzzed > judged ---- */
+async function nextQuestion(){
+  if (state.phase === "loading") return;
+  clearInterval(state.timer);
+  state.phase = "loading";
+  $("question").textContent = "Loading…";
+  $("result").textContent = $("answerLine").textContent = $("meta").textContent = "";
+  $("answerForm").hidden = $("override").hidden = $("buzz").hidden = true;
+  const cats = [...document.querySelectorAll("#cats input:checked")].map(i=>i.value);
+  state.q = await fetchTossup(cats, $("diff").value);
+  state.words = state.q.question.split(/\s+/);
+  state.shown = 0;
+  state.phase = "reading";
+  $("meta").textContent = state.q.category;
+  $("question").textContent = "";
+  $("buzz").hidden = false;
+  $("next").textContent = "Skip question";
+  state.timer = setInterval(() => {
+    $("question").textContent += state.words[state.shown++] + " ";
+    if (state.shown >= state.words.length) clearInterval(state.timer);
+  }, +$("speed").value);
+}
+
+function buzz(){
+  if (state.phase !== "reading") return;
+  clearInterval(state.timer);
+  state.interrupted = state.shown < state.words.length;
+  state.phase = "buzzed"; // locks out further buzzes
+  $("buzz").hidden = true;
+  $("answerForm").hidden = false;
+  $("answer").value = "";
+  $("answer").focus();
+}
+
+function judge(given){
+  if (state.phase !== "buzzed") return;
+  state.phase = "judged";
+  const correct = checkAnswer(given, state.q.answer, +$("strict").value);
+  const points = correct ? 10 : state.interrupted ? -5 : 0;
+  state.score += points;
+  recordResult({category:state.q.category, given, correct, points, interrupted:state.interrupted});
+  $("answerForm").hidden = true;
+  $("question").textContent = state.q.question;
+  // Escape everything, then restore only basic formatting tags
+  const safe = state.q.answer.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/&lt;(\/?(?:b|u|i|em))>/gi,"<$1>");
+  $("answerLine").innerHTML = "Answer: " + safe;
+  $("next").textContent = "Next question";
+  render();
+  $("next").focus();
+}
+
+function render(){
+  const last = state.history.at(-1);
+  $("result").textContent = `${last.correct ? "Correct" : "Incorrect"} (${last.points > 0 ? "+" : ""}${last.points})`;
+  $("result").className = last.correct ? "ok" : "no";
+  $("override").hidden = last.correct;
+  $("score").textContent = state.score;
+  const right = state.history.filter(h=>h.correct).length;
+  $("stats").textContent = `${right} of ${state.history.length} correct (${Math.round(100*right/state.history.length)}%)`;
+}
+
+$("override").onclick = () => {
+  const last = state.history.at(-1);
+  state.score += 10 - last.points;
+  Object.assign(last, {correct:true, points:10});
+  render();
+};
+$("next").onclick = nextQuestion;
+$("buzz").onclick = buzz;
+$("answerForm").onsubmit = e => { e.preventDefault(); judge($("answer").value); };
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input:not([type=checkbox]),select") || e.repeat || e.ctrlKey || e.metaKey) return;
+  if (e.code === "Space" && state.phase === "reading") { e.preventDefault(); buzz(); }
+  else if (e.key.toLowerCase() === "n" && state.phase !== "buzzed") nextQuestion();
+});
+</script>
+</body>
+</html>
