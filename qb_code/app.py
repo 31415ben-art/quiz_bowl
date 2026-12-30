@@ -50,9 +50,9 @@ def generate():
         response = client.chat.completions.create(
             model="openai/gpt-oss-120b",
             messages=[
-                {"role": "system", "content": PROMPT},
+                {"role": "system", "content": ban + "\n\n" + PROMPT},
                 {"role": "user", "content":
-                    f"Category: {category or 'any'}\nLevel: {level}\nRequest: {user_prompt or 'none'}\nSamples:\n{json.dumps(examples)}\n\n{ban}"},
+                    f"Category: {category or 'any'}\nLevel: {level}\nRequest: {user_prompt or 'none'}\nSamples:\n{json.dumps(examples)}"},
             ],
         )
         text = response.choices[0].message.content
