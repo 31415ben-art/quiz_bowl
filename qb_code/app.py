@@ -42,6 +42,9 @@ def generate():
             return jsonify(error="samples.json is empty"), 404
 
         examples = random.sample(samples, min(5, len(samples)))
+        avoid = [str(a)[:80] for a in body.get("avoid", [])][-50:]
+        if avoid:
+            user_prompt += "\nDo not use any of these answers: " + "; ".join(avoid)
         client = Groq()  # reads GROQ_API_KEY
         response = client.chat.completions.create(
             model="openai/gpt-oss-120b",
