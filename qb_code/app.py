@@ -43,15 +43,16 @@ def generate():
 
         examples = random.sample(samples, min(5, len(samples)))
         avoid = [str(a)[:80] for a in body.get("avoid", [])][-50:]
-        if avoid:
-            user_prompt += "\nDo not use any of these answers: " + "; ".join(avoid)
+        avoid += [x["answer"] for x in examples]
+        ban = "DO NOT MAKE A QUESTION WHERE THE ANSWER IS: " + "; ".join(avoid)
+
         client = Groq()  # reads GROQ_API_KEY
         response = client.chat.completions.create(
             model="openai/gpt-oss-120b",
             messages=[
                 {"role": "system", "content": PROMPT},
                 {"role": "user", "content":
-                    f"Category: {category or 'any'}\nLevel: {level}\nRequest: {user_prompt or 'none'}\nSamples:\n{json.dumps(examples)}"},
+                    f"Category: {category or 'any'}\nLevel: {level}\nRequest: {user_prompt or 'none'}\nSamples:\n{json.dumps(examples)}\n\n{ban}"},
             ],
         )
         text = response.choices[0].message.content

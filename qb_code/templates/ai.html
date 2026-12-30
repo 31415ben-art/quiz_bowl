@@ -94,9 +94,10 @@ async function fetchTossup(categories, difficulty){
   const data = await res.json();
   if (!res.ok) throw new Error(data.error);
   seen.push(data.answer.replace(/<[^>]*>/g, "").split(/[\[(]/)[0].trim());
-  try { localStorage.setItem("seen", JSON.stringify(seen.slice(-50))); } catch {}
+  try { localStorage.setItem("seen", JSON.stringify(seen.slice(-500))); } catch {}
   return data;
 }
+function recordResult(entry){ state.history.push(entry); }
 
 /* ---- Answer checking ---- */
 function jaroWinkler(a, b){
