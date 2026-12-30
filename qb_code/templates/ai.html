@@ -4,49 +4,68 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quiz Bowl: AI Mode</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#eef1f6;--card:#fff;--ink:#17213a;--mute:#5a647c;--line:#c9d0de;--red:#c8283c;--ok:#157347}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111a2e;--card:#1a2540;--ink:#e8ecf5;--mute:#a3adc6;--line:#34436a;--red:#e4495c;--ok:#5ccf8f}}
+:root{color-scheme:dark;--bg:#1e1e24;--card:#2a2a32;--ink:#e6e3dc;--mute:#a8a5a0;--pink:#8a7f9e;--cyan:#55555f;--yellow:#d9cba3;--ok:#9cc49a;--red:#c4837c}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-main{max-width:680px;margin:auto;padding:24px 16px}
-header{display:flex;justify-content:space-between;align-items:baseline}
-h1{font-size:1.3rem;margin:0}
-#score{font-size:2.6rem;font-weight:800;font-variant-numeric:tabular-nums}
-.muted{color:var(--mute);font-size:.9rem}
-#question{background:var(--card);border-top:5px solid var(--red);padding:20px;min-height:220px;font:1.15rem/1.7 Georgia,serif}
-button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px 14px}
-button{cursor:pointer}
-#buzz{display:block;width:112px;height:112px;margin:16px auto;border-radius:50%;background:var(--red);color:#fff;border:6px solid var(--line);font-weight:800;font-size:1.2rem}
-#answerForm{display:flex;gap:8px;margin:16px 0}
+body{margin:0;min-height:100vh;color:var(--ink);font:23px/1.5 VT323,monospace;background:var(--bg)}
+main{max-width:720px;margin:auto;padding:28px 16px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1,#score,button,legend{font-family:"Press Start 2P",monospace}
+h1{font-size:1.1rem;line-height:1.6;margin:0;color:var(--yellow);text-shadow:none}
+#score{font-size:2rem;color:var(--cyan);text-shadow:none}
+.muted{color:var(--mute)}
+#question{background:var(--card);border:4px solid var(--cyan);padding:20px;min-height:220px;font-size:1.7rem}
+button,input,select,textarea{color:var(--ink);background:var(--card);border:3px solid var(--pink);border-radius:0;padding:10px 14px}
+input,select,textarea{font:inherit}
+button{font-size:.7rem;cursor:pointer;box-shadow:4px 4px 0 var(--pink)}
+button:hover{background:var(--pink);color:#1e1e24}
+button:active{transform:translate(4px,4px);box-shadow:none}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:4px}
+textarea{display:block;width:100%;margin:6px 0 16px}
+#buzz{display:block;width:128px;height:128px;margin:22px auto;border-radius:50%;background:var(--red);color:#fff;border:8px solid var(--yellow);box-shadow:0 10px 0 #7d504c;font-size:.9rem}
+#buzz:active{transform:translateY(8px);box-shadow:0 2px 0 #7d504c}
+#answerForm{display:flex;gap:12px;margin:18px 0}
 #answer{flex:1;min-width:0}
-#actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-fieldset{border:1px solid var(--line);border-radius:6px;margin:20px 0;display:flex;flex-wrap:wrap;gap:12px}
+#actions{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}
+fieldset{border:3px solid var(--cyan);margin:22px 0;padding:14px;display:flex;flex-wrap:wrap;gap:14px}
+legend{font-size:.65rem;color:var(--yellow);padding:0 8px}
+input[type=checkbox]{accent-color:var(--pink)}
+#result{font-size:2rem}
 [hidden]{display:none!important}
 .ok{color:var(--ok)}.no{color:var(--red)}
+label[for=prompt]{font-size:19px}
+#prompt{font-size:19px;padding:6px 10px;margin:4px 0 0;resize:vertical}
+#history{max-height:240px;overflow-y:auto;background:var(--card);border:3px solid var(--cyan);margin-top:12px}
+#history details{padding:6px 12px;border-bottom:1px solid var(--cyan)}
+#history p{margin:8px 0}
+summary{cursor:pointer}
+mark{background:var(--red);color:#fff;padding:0 6px}
+progress{display:block;width:100%;height:16px;accent-color:var(--red)}
 </style>
 </head>
 <body>
 <main>
 <header><h1>Quiz Bowl AI Mode</h1><div id="score">0</div></header>
 <p><a href="/"><button type="button">Regular mode</button></a></p>
-<label for="prompt">Your prompt</label>
-<textarea id="prompt" rows="3" maxlength="500" style="display:block;width:100%;font:inherit;margin:6px 0 16px" placeholder="Example: focus on thermodynamics"></textarea>
 <p class="muted" id="stats">No questions answered yet</p>
 <p class="muted" id="meta"></p>
 <div id="question">Choose your settings, then start.</div>
+<div id="history" aria-label="Previous answers" hidden></div>
 <button id="buzz" hidden>Buzz</button>
+<progress id="timer" max="100" value="100" aria-label="Time left to answer" hidden></progress>
 <form id="answerForm" hidden>
   <input id="answer" autocomplete="off" aria-label="Your answer" placeholder="Your answer">
   <button>Submit</button>
 </form>
 <p id="result" role="status"></p>
-<p id="answerLine"></p>
 <div id="actions">
   <button id="next">Start</button>
   <button id="override" hidden>I was right</button>
 </div>
 <p class="muted">Space buzzes. N goes to the next question.</p>
+<label for="prompt">Your prompt</label>
+<textarea id="prompt" rows="1" maxlength="500" placeholder="Example: focus on thermodynamics"></textarea>
 <fieldset id="cats"><legend>Categories</legend></fieldset>
 <fieldset><legend>Settings</legend>
   <label>Level <select id="diff"><option value="1">Middle school</option><option value="3" selected>High school</option><option value="7">College</option></select></label>
@@ -112,8 +131,9 @@ async function nextQuestion(){
   if (state.phase === "loading") return;
   clearInterval(state.timer);
   state.phase = "loading";
+  $("timer").hidden = true;
   $("question").textContent = "Loading…";
-  $("result").textContent = $("answerLine").textContent = $("meta").textContent = "";
+  $("result").textContent = $("meta").textContent = "";
   $("answerForm").hidden = $("override").hidden = $("buzz").hidden = true;
   const cats = [...document.querySelectorAll("#cats input:checked")].map(i=>i.value);
   try {
@@ -146,26 +166,50 @@ function buzz(){
   $("answerForm").hidden = false;
   $("answer").value = "";
   $("answer").focus();
+  const end = Date.now() + 10000;
+  $("timer").value = 100;
+  $("timer").hidden = false;
+  state.timer = setInterval(() => {
+    $("timer").value = (end - Date.now()) / 100;
+    if (Date.now() >= end) judge($("answer").value);
+  }, 100);
 }
 
 function judge(given){
   if (state.phase !== "buzzed") return;
   state.phase = "judged";
+  clearInterval(state.timer);
+  $("timer").hidden = true;
   const correct = checkAnswer(given, state.q.answer, +$("strict").value);
   const points = correct ? 10 : state.interrupted ? -5 : 0;
   state.score += points;
-  recordResult({category:state.q.category, given, correct, points, interrupted:state.interrupted});
+  recordResult({question:state.q.question, answer:state.q.answer, buzzAt:state.shown, category:state.q.category, given, correct, points, interrupted:state.interrupted});
   $("answerForm").hidden = true;
   $("question").textContent = state.q.question;
-  // Escape everything, then restore only basic formatting tags
-  const safe = state.q.answer.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/&lt;(\/?(?:b|u|i|em))>/gi,"<$1>");
-  $("answerLine").innerHTML = "Answer: " + safe;
   $("next").textContent = "Next question";
   render();
   $("next").focus();
 }
 
+// Escape everything, then restore only basic formatting tags
+const escapeHtml = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/&lt;(\/?(?:b|u|i|em))>/gi,"<$1>");
+
+function renderHistory(){
+  const open = new Set([...document.querySelectorAll("#history details[open]")].map(d=>d.dataset.i));
+  $("history").hidden = false;
+  $("history").innerHTML = state.history.map((h,i) => {
+    const words = h.question.split(/\s+/).map(escapeHtml);
+    words.splice(h.buzzAt, 0, "<mark>Buzz</mark>");
+    return `<details data-i="${i}" ${open.has(String(i)) ? "open" : ""}>
+      <summary><span class="${h.correct ? "ok" : "no"}">${h.correct ? "✓" : "✗"}</span> ${escapeHtml(h.answer)}</summary>
+      <p>${words.join(" ")}</p>
+      <p class="muted">You answered: ${h.given.trim() ? escapeHtml(h.given) : "nothing"}</p>
+    </details>`;
+  }).reverse().join("");
+}
+
 function render(){
+  renderHistory();
   const last = state.history.at(-1);
   $("result").textContent = `${last.correct ? "Correct" : "Incorrect"} (${last.points > 0 ? "+" : ""}${last.points})`;
   $("result").className = last.correct ? "ok" : "no";

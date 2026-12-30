@@ -4,41 +4,46 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quiz Bowl Practice</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#eef1f6;--card:#fff;--ink:#17213a;--mute:#5a647c;--line:#c9d0de;--red:#c8283c;--ok:#157347}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111a2e;--card:#1a2540;--ink:#e8ecf5;--mute:#a3adc6;--line:#34436a;--red:#e4495c;--ok:#5ccf8f}}
+:root{color-scheme:dark;--bg:#1e1e24;--card:#2a2a32;--ink:#e6e3dc;--mute:#a8a5a0;--pink:#8a7f9e;--cyan:#55555f;--yellow:#d9cba3;--ok:#9cc49a;--red:#c4837c}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-main{max-width:680px;margin:auto;padding:24px 16px}
-header{display:flex;justify-content:space-between;align-items:baseline}
-h1{font-size:1.3rem;margin:0}
-#score{font-size:2.6rem;font-weight:800;font-variant-numeric:tabular-nums}
-.muted{color:var(--mute);font-size:.9rem}
-#question{background:var(--card);border-top:5px solid var(--red);padding:20px;min-height:220px;font:1.15rem/1.7 Georgia,serif}
-button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px 14px}
-button{cursor:pointer}
-#buzz{display:block;width:112px;height:112px;margin:16px auto;border-radius:50%;background:var(--red);color:#fff;border:6px solid var(--line);font-weight:800;font-size:1.2rem}
-#answerForm{display:flex;gap:8px;margin:16px 0}
+body{margin:0;min-height:100vh;color:var(--ink);font:23px/1.5 VT323,monospace;background:var(--bg)}
+main{max-width:720px;margin:auto;padding:28px 16px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1,#score,button,legend{font-family:"Press Start 2P",monospace}
+h1{font-size:1.1rem;line-height:1.6;margin:0;color:var(--yellow);text-shadow:none}
+#score{font-size:2rem;color:var(--cyan);text-shadow:none}
+.muted{color:var(--mute)}
+#question{background:var(--card);border:4px solid var(--cyan);padding:20px;min-height:220px;font-size:1.7rem}
+button,input,select,textarea{color:var(--ink);background:var(--card);border:3px solid var(--pink);border-radius:0;padding:10px 14px}
+input,select,textarea{font:inherit}
+button{font-size:.7rem;cursor:pointer;box-shadow:4px 4px 0 var(--pink)}
+button:hover{background:var(--pink);color:#1e1e24}
+button:active{transform:translate(4px,4px);box-shadow:none}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:4px}
+textarea{display:block;width:100%;margin:6px 0 16px}
+#buzz{display:block;width:128px;height:128px;margin:22px auto;border-radius:50%;background:var(--red);color:#fff;border:8px solid var(--yellow);box-shadow:0 10px 0 #7d504c;font-size:.9rem}
+#buzz:active{transform:translateY(8px);box-shadow:0 2px 0 #7d504c}
+#answerForm{display:flex;gap:12px;margin:18px 0}
 #answer{flex:1;min-width:0}
-#actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-fieldset{border:1px solid var(--line);border-radius:6px;margin:20px 0;display:flex;flex-wrap:wrap;gap:12px}
+#actions{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}
+fieldset{border:3px solid var(--cyan);margin:22px 0;padding:14px;display:flex;flex-wrap:wrap;gap:14px}
+legend{font-size:.65rem;color:var(--yellow);padding:0 8px}
+input[type=checkbox]{accent-color:var(--pink)}
+#result{font-size:2rem}
 [hidden]{display:none!important}
-#history{max-height:240px;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:6px;margin-top:8px;font-size:.9rem}
-#history details{padding:6px 12px;border-bottom:1px solid var(--line)}
-summary{cursor:pointer}
-#history p{margin:8px 0}
-mark{background:var(--red);color:#fff;border-radius:4px;padding:0 6px;font-weight:700}
 .ok{color:var(--ok)}.no{color:var(--red)}
-header{border-bottom:1px solid var(--line);padding-bottom:8px}
-#question{border-radius:8px}
-button:hover{border-color:var(--ink)}
-:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-#buzz{box-shadow:0 6px 0 var(--line)}
-#buzz:active{transform:translateY(6px);box-shadow:none}
-#next{flex:1}
-#timer{display:block;width:100%;height:6px;accent-color:var(--red)}
-#settings{margin:20px 0;border-top:1px solid var(--line);padding-top:12px}
-#settings label{white-space:nowrap}
+label[for=prompt]{font-size:19px}
+#prompt{font-size:19px;padding:6px 10px;margin:4px 0 0;resize:vertical}
+#history{max-height:240px;overflow-y:auto;background:var(--card);border:3px solid var(--cyan);margin-top:12px}
+#history details{padding:6px 12px;border-bottom:1px solid var(--cyan)}
+#history p{margin:8px 0}
+summary{cursor:pointer}
+mark{background:var(--red);color:#fff;padding:0 6px}
+progress{display:block;width:100%;height:16px;accent-color:var(--red)}
+#settings{margin-top:20px}
+summary{cursor:pointer}
 </style>
 </head>
 <body>
@@ -247,10 +252,6 @@ document.addEventListener("keydown", e => {
   else if (e.key.toLowerCase() === "n" && state.phase !== "buzzed") nextQuestion();
 });
 </script>
-
-<button id="gen">Generate AI question</button>
-<p id="ai-question"></p>
-<details><summary>Show answer</summary><p id="ai-answer"></p></details>
 
 
 </body>
