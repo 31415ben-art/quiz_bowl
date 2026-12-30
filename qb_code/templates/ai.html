@@ -169,7 +169,7 @@ function buzz(){
   $("buzz").hidden = true;
   $("answerForm").hidden = false;
   $("answer").value = "";
-  $("answer").focus();
+  $("answer").focus({preventScroll: true});
   const end = Date.now() + 10000;
   $("timer").value = 100;
   $("timer").hidden = false;
@@ -192,7 +192,7 @@ function judge(given){
   $("question").textContent = state.q.question;
   $("next").textContent = "Next question";
   render();
-  $("next").focus();
+  $("next").focus({preventScroll: true});
 }
 
 // Escape everything, then restore only basic formatting tags
